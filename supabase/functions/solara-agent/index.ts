@@ -1,77 +1,51 @@
+// Solara — Edge Function (Supabase)
+// A chave do Gemini vive SOMENTE aqui, como segredo do servidor:
+//   supabase secrets set GEMINI_API_KEY=...
+//   supabase functions deploy solara-agent
+// O navegador chama esta função via supabase.functions.invoke('solara-agent').
 
-// Esta é uma Supabase Edge Function
-// Ela deve ser deployada usando: supabase functions deploy solara-agent
-
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.0.0"
-
-// Fix: Add declaration for Deno to avoid TypeScript errors in non-Deno environments.
 declare const Deno: any;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+};
 
-serve(async (req) => {
+Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+    return new Response('ok', { headers: corsHeaders });
   }
-
   try {
-    const { message, lead_id, context } = await req.json()
-
-    // 1. Configurar Cliente Supabase (Service Role para acesso total ao BD)
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    )
-
-    // 2. Salvar mensagem do usuário no BD
-    if (lead_id) {
-        await supabaseClient.from('chat_logs').insert({
-            lead_id,
-            role: 'user',
-            content: message
-        })
+    const { prompt, systemInstruction } = await req.json();
+    if (!prompt || typeof prompt !== 'string') {
+      return new Response(JSON.stringify({ error: 'prompt obrigatório' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
+    const apiKey = Deno.env.get('GEMINI_API_KEY');
+    if (!apiKey) throw new Error('GEMINI_API_KEY não configurada nos segredos da função.');
 
-    // 3. Lógica da Agente "Solara"
-    // Aqui conectamos com a OpenAI ou Google Gemini via API Key segura (Backend)
-    // Simulação da lógica da Solara para o exemplo:
-    
-    let solaraResponseText = "";
-    
-    // NOTA: Em produção, faça a chamada fetch('https://api.openai.com/v1/chat/completions'...) aqui
-    // usando Deno.env.get('OPENAI_API_KEY')
-    
-    // Placeholder de lógica simples para demonstração sem chave externa configurada nesta function
-    if (message.toLowerCase().includes('preço') || message.toLowerCase().includes('custo')) {
-        solaraResponseText = "Para estimar o preço exato, eu precisaria saber o valor médio da sua conta de luz em Reais (R$). Poderia me informar?";
-    } else if (message.toLowerCase().includes('telhado')) {
-        solaraResponseText = "Entendi. O tipo de telhado influencia na instalação. O seu é de telha de barro, fibrocimento ou laje?";
-    } else {
-        solaraResponseText = "Olá! Sou a Solara. Estou analisando seu perfil de consumo. Me conte, qual é o valor aproximado da sua conta de energia hoje?";
+    const body: any = { contents: [{ role: 'user', parts: [{ text: prompt }] }] };
+    if (systemInstruction) {
+      body.systemInstruction = { role: 'system', parts: [{ text: systemInstruction }] };
     }
-
-    // 4. Salvar resposta da IA no BD
-    if (lead_id) {
-        await supabaseClient.from('chat_logs').insert({
-            lead_id,
-            role: 'assistant',
-            content: solaraResponseText
-        })
-    }
-
-    return new Response(
-      JSON.stringify({ reply: solaraResponseText }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-
+    const res = await fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify(body),
+      },
+    );
+    if (!res.ok) throw new Error(`Gemini respondeu ${res.status}`);
+    const data = await res.json();
+    const reply = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? '').join('') ?? '';
+    return new Response(JSON.stringify({ reply }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
   } catch (error) {
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
-    )
+    return new Response(JSON.stringify({ error: String((error as Error).message ?? error) }), {
+      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
   }
-})
+});

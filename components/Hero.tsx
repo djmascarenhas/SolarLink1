@@ -3,10 +3,9 @@ import React, { useState } from 'react';
 import Button from './common/Button';
 import { CheckIcon } from './icons/CheckIcon';
 import { BuildingIcon } from './icons/BuildingIcon';
-import { GoogleGenAI } from "@google/genai";
 import { supabase } from '../lib/supabaseClient';
 import { SolarLinkService } from '../lib/solarLinkService'; // Importando o Service
-import { getGeminiApiKey } from "../lib/env";
+import { askSolara } from "../lib/solaraClient";
 import { UserSession } from '../App';
 
 // Define types for form data and errors
@@ -85,17 +84,11 @@ const Hero: React.FC<HeroProps> = ({ userSession, setUserSession, onNavigate }) 
   const handleAiImprove = async () => {
     setIsAiLoading(true);
     try {
-      const ai = new GoogleGenAI({ apiKey: getGeminiApiKey() });
       let textToProcess = formData.message || "Somos uma empresa integradora de energia solar comprometida em entregar as melhores soluções fotovoltaicas.";
       
       const prompt = `Atue como um especialista em marketing. Reescreva: "${textToProcess}". Destaque: Economia, Qualidade Técnica, Confiança. Máx 300 chars.`;
 
-      const model = ai.getGenerativeModel({ model: 'gemini-2.0-flash' });
-      const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      });
-
-      const text = result.response.text();
+      const text = await askSolara(prompt);
       if (text) {
         setFormData(prev => ({ ...prev, message: text.replace(/^"|"$/g, '').trim() }));
       }

@@ -23,7 +23,6 @@ Adicione no `.env.local` ou nas variáveis do projeto na Vercel:
 ```
 VITE_SUPABASE_URL=seu-url-supabase
 VITE_SUPABASE_ANON_KEY=sua-chave-anon-supabase
-VITE_GEMINI_API_KEY=sua-chave-gemini
 ```
 
 ## Deploy na Vercel
@@ -36,3 +35,17 @@ VITE_GEMINI_API_KEY=sua-chave-gemini
 - Se o build falhar por falta de variáveis, confirme se elas estão preenchidas na Vercel (ou no `.env.local` para ambiente local).
 - Confira se a versão do Node no ambiente corresponde à 18 ou superior.
 - Rode `npm run build` localmente para validar o bundle antes de publicar.
+
+## IA (Solara) — chave só no servidor
+
+A chave do Gemini **não** vai para o navegador (nada de `VITE_GEMINI_API_KEY`).
+O front chama a Edge Function `solara-agent` do Supabase, onde a chave fica
+como segredo:
+
+```bash
+supabase secrets set GEMINI_API_KEY=sua-chave
+supabase functions deploy solara-agent
+```
+
+> Se uma chave já foi exposta em bundle/README público, revogue-a no Google AI
+> Studio e gere outra — remover do código não desfaz a exposição.
