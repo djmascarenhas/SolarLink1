@@ -221,7 +221,7 @@ export const SolarLinkService = {
     // Em um cenário real, filtraríamos leads que a empresa ainda não comprou
     // Como a tabela leads é simples, vamos simular alguns dados técnicos se faltarem
     const { data, error } = await supabase
-      .from('leads')
+      .from('leads_public')
       .select('*')
       .order('created_at', { ascending: false });
 
@@ -232,35 +232,19 @@ export const SolarLinkService = {
   /**
    * Desbloqueia um contato (Lead) consumindo créditos da empresa
    */
-  async unlockLead(companyId: string, leadId: string, cost: number) {
-    // 1. Verificar saldo (Buscar dados atuais)
-    const { data: company, error: fetchError } = await supabase
-      .from('companies')
-      .select('credits')
-      .eq('id', companyId)
-      .single();
-
-    if (fetchError) throw fetchError;
-
-    if ((company.credits || 0) < cost) {
-      return { success: false, message: "Saldo insuficiente." };
+  async unlockLead(_companyId: string, leadId: string, cost: number) {
+    // Débito atômico no servidor (RPC unlock_lead): o cliente não edita saldo.
+    const { data, error } = await supabase.rpc('unlock_lead', {
+      p_lead_id: leadId,
+      p_cost: cost,
+    });
+    if (error) {
+      const msg = /saldo insuficiente/i.test(error.message)
+        ? "Saldo insuficiente."
+        : error.message;
+      return { success: false, message: msg };
     }
-
-    // 2. Debitar créditos
-    const newBalance = company.credits - cost;
-    const { error: updateError } = await supabase
-      .from('companies')
-      .update({ credits: newBalance })
-      .eq('id', companyId);
-
-    if (updateError) throw updateError;
-
-    // 3. Registrar Auditoria
-    // Como não temos auth.uid() aqui fácil no service puro sem contexto, 
-    // assumimos que a chamada vem de um contexto seguro ou passamos o userId como argumento se necessário.
-    // Aqui vamos pular o userId para simplificar, ou usaríamos um argumento extra.
-    
-    return { success: true, newBalance };
+    return { success: true, newBalance: data as number };
   },
 
   // Helper de Log
