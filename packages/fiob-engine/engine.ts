@@ -8,7 +8,7 @@ export type ModoFioB = 'fracao' | 'direto';
 
 /** Progressão do Fio B (Lei 14.300/2022): fração cobrada por ano. */
 export const PROGRESSAO_FIOB: Record<number, number> = {
-  2023: 0.15, 2024: 0.30, 2025: 0.45, 2026: 0.60, 2027: 0.75, 2028: 0.90,
+  2023: 0.15, 2024: 0.30, 2025: 0.45, 2026: 0.60, 2027: 0.75, 2028: 0.90, 2029: 1.00,
 };
 
 export function kwhMinimo(padrao: PadraoLigacao): number {

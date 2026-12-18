@@ -10,7 +10,13 @@ const legado = (label: string, te: number, tusd: number, fioBKwh: number): Prese
   ({ label, te, tusd, fioBKwh, fonte: null, vigencia: null, naoVerificado: true });
 
 export const PRESETS: PresetDistribuidora[] = [
-  legado('Energisa Mato Grosso — B1 Conv. (MT)', 0, 0, 0),
+  {
+    label: 'Energisa Mato Grosso — B1 Conv. (MT)',
+    te: 0.29414, tusd: 0.60528, fioBKwh: 0.31510,
+    fonte: 'ANEEL, Resolução Homologatória nº 3.581, de 22/04/2026; quadro de tarifas Energisa MT; componente Fio B da base de componentes tarifários ANEEL',
+    vigencia: '23/04/2026 a 07/04/2027',
+    naoVerificado: false,
+  },
   legado('CPFL Paulista — B1 Conv.', 0.462, 0.438, 0.20665),
   legado('ENEL SP — B1 Conv.', 0.49, 0.51, 0.19),
   legado('CEMIG — B1 Conv. (MG)', 0.48, 0.52, 0.21),
