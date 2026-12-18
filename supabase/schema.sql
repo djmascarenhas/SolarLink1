@@ -111,6 +111,10 @@ create policy unlocks_select_own on public.lead_unlocks
 drop policy if exists chat_logs_auth on public.chat_logs;
 create policy chat_logs_auth on public.chat_logs
   for all to authenticated using (true) with check (true);
+-- chat do consumidor é anônimo: pode ESCREVER (user/assistant), nunca ler
+drop policy if exists chat_logs_insert_public on public.chat_logs;
+create policy chat_logs_insert_public on public.chat_logs
+  for insert to anon with check (role in ('user','assistant'));
 
 -- audit_logs: empresa lê os seus; inserção autenticada
 drop policy if exists audit_select_own on public.audit_logs;

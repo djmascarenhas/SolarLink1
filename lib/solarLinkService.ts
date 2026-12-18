@@ -101,20 +101,23 @@ export const SolarLinkService = {
    * Cria um novo lead vindo do formulário público
    */
   async createLead(leadData: { name: string; whatsapp: string; city: string; uf: string }) {
-    const { data, error } = await supabase
+    // ID gerado no cliente: o RLS permite ao público CRIAR o lead, mas não
+    // lê-lo de volta (contato só para empresa que desbloqueou). Por isso o
+    // insert vai sem .select() e devolvemos o ID que nós mesmos geramos.
+    const id = crypto.randomUUID();
+    const { error } = await supabase
       .from('leads')
       .insert([{
+        id,
         name: leadData.name,
         whatsapp: leadData.whatsapp,
         city: leadData.city,
         uf: leadData.uf,
         status: 'novo'
-      }])
-      .select()
-      .single();
+      }]);
 
     if (error) throw error;
-    return data;
+    return { id, ...leadData, status: 'novo' };
   },
 
   // =================================================================
