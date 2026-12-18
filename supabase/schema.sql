@@ -62,7 +62,7 @@ create table if not exists public.audit_logs (
 
 -- Empresa do usuário logado
 create or replace function public.my_company_id() returns uuid
-language sql stable security definer set search_path = public as
+language sql stable security definer set search_path = public set row_security = off as
 $$ select company_id from public.profiles where id = auth.uid() $$;
 
 alter table public.companies enable row level security;
@@ -76,14 +76,21 @@ alter table public.audit_logs enable row level security;
 drop policy if exists companies_select_own on public.companies;
 create policy companies_select_own on public.companies
   for select to authenticated using (id = public.my_company_id());
+-- insert direto removido: empresa só nasce via onboard_company() com saldo 0
 drop policy if exists companies_insert_auth on public.companies;
-create policy companies_insert_auth on public.companies
-  for insert to authenticated with check (true);
 
--- profiles: só o próprio
+-- profiles: lê o próprio; atualiza só campos pessoais (company_id/role
+-- travados por privilégio de coluna abaixo). Insert só via onboard_company().
 drop policy if exists profiles_own on public.profiles;
-create policy profiles_own on public.profiles
-  for all to authenticated using (id = auth.uid()) with check (id = auth.uid());
+drop policy if exists profiles_select_own on public.profiles;
+create policy profiles_select_own on public.profiles
+  for select to authenticated using (id = auth.uid());
+drop policy if exists profiles_update_own on public.profiles;
+create policy profiles_update_own on public.profiles
+  for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+revoke insert, update, delete on public.profiles from anon, authenticated;
+grant update (full_name, email, whatsapp) on public.profiles to authenticated;
+revoke insert, update, delete on public.companies from anon, authenticated;
 
 -- leads: público pode criar (formulário do consumidor); leitura direta só
 -- para empresa que desbloqueou. A vitrine usa a view mascarada abaixo.
@@ -107,10 +114,15 @@ drop policy if exists unlocks_select_own on public.lead_unlocks;
 create policy unlocks_select_own on public.lead_unlocks
   for select to authenticated using (company_id = public.my_company_id());
 
--- chat_logs: escrita/leitura autenticada (fluxo Solara); endurecer por lead depois
+-- chat_logs: leitura só para empresa que desbloqueou o lead
 drop policy if exists chat_logs_auth on public.chat_logs;
-create policy chat_logs_auth on public.chat_logs
-  for all to authenticated using (true) with check (true);
+drop policy if exists chat_logs_select_unlocked on public.chat_logs;
+create policy chat_logs_select_unlocked on public.chat_logs
+  for select to authenticated using (
+    exists (select 1 from public.lead_unlocks u
+            where u.lead_id = chat_logs.lead_id
+              and u.company_id = public.my_company_id())
+  );
 -- chat do consumidor é anônimo: pode ESCREVER (user/assistant), nunca ler
 drop policy if exists chat_logs_insert_public on public.chat_logs;
 create policy chat_logs_insert_public on public.chat_logs
@@ -149,3 +161,46 @@ begin
 end $$;
 revoke all on function public.unlock_lead(uuid, integer) from public, anon;
 grant execute on function public.unlock_lead(uuid, integer) to authenticated;
+
+
+-- Onboarding atômico: cria empresa (saldo 0) + perfil + auditoria.
+-- O cliente não insere direto em companies/profiles (sem créditos inventados,
+-- sem company_id trocado). Idempotente: se já tem perfil, devolve o existente.
+create or replace function public.onboard_company(
+  p_full_name text, p_email text, p_company_name text,
+  p_document text, p_address jsonb)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_user uuid := auth.uid();
+  v_company uuid;
+begin
+  if v_user is null then raise exception 'sem sessão'; end if;
+  select company_id into v_company from public.profiles where id = v_user;
+  if v_company is not null then return v_company; end if;
+  insert into public.companies (name, document, document_type, address, credits)
+  values (p_company_name, p_document,
+          case when length(coalesce(p_document,'')) > 11 then 'CNPJ' else 'CPF' end,
+          p_address, 0)
+  returning id into v_company;
+  insert into public.profiles (id, company_id, full_name, email, role)
+  values (v_user, v_company, p_full_name, p_email, 'admin');
+  insert into public.audit_logs (user_id, company_id, action, details)
+  values (v_user, v_company, 'create_company', jsonb_build_object('email', p_email));
+  return v_company;
+end $$;
+revoke all on function public.onboard_company(text,text,text,text,jsonb) from public, anon;
+grant execute on function public.onboard_company(text,text,text,text,jsonb) to authenticated;
+-- Políticas legadas do banco original (anteriores ao schema versionado):
+-- removidas porque vazavam contato/chat e causavam recursão em profiles.
+drop policy if exists "Leads - authenticated select" on public.leads;
+drop policy if exists "Leads - public insert" on public.leads;
+drop policy if exists "Chat logs - authenticated select" on public.chat_logs;
+drop policy if exists "Chat logs - public insert" on public.chat_logs;
+drop policy if exists "Companies - select by company" on public.companies;
+drop policy if exists "Companies - update by company" on public.companies;
+drop policy if exists "Users can view own company" on public.companies;
+drop policy if exists "Profiles - select self" on public.profiles;
+drop policy if exists "Profiles - update self" on public.profiles;
+drop policy if exists "Users can view profiles in same company" on public.profiles;
+drop policy if exists "Audit logs - select by company or user" on public.audit_logs;

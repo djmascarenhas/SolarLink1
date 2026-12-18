@@ -151,13 +151,14 @@ const Opportunities: React.FC<OpportunitiesProps> = ({ onBack, onNavigate, initi
 
   const handleBuyCredits = () => { if (onNavigate) onNavigate('home', '#comprar'); };
 
-  const handleUnlockContact = (cost: number) => {
-      // Aqui integrariamos com o service.unlockLead
-      if (userBalance >= cost) {
-          setUserBalance(prev => prev - cost);
-          return true;
-      }
-      return false;
+  const handleUnlockContact = async (leadId: string, cost: number) => {
+      // Já desbloqueado? Contato volta sem cobrar de novo.
+      const existing = await SolarLinkService.getLeadContact(leadId);
+      if (existing) return existing;
+      const res = await SolarLinkService.unlockLead('', leadId, cost);
+      if (!res.success) { alert(res.message || 'Não foi possível desbloquear.'); return null; }
+      if (typeof res.newBalance === 'number') setUserBalance(res.newBalance);
+      return await SolarLinkService.getLeadContact(leadId);
   };
 
   const getMapPosition = (lat: number, lng: number) => {

@@ -14,7 +14,7 @@ interface OpportunityDetailProps {
   userBalance: number;
   onBack: () => void;
   onBuyCredits: () => void;
-  onUnlock: (cost: number) => boolean;
+  onUnlock: (leadId: string, cost: number) => Promise<{ name: string; whatsapp: string } | null>;
 }
 
 const OpportunityDetail: React.FC<OpportunityDetailProps> = ({
@@ -25,6 +25,7 @@ const OpportunityDetail: React.FC<OpportunityDetailProps> = ({
   onUnlock,
 }) => {
   const [unlocked, setUnlocked] = useState(false);
+  const [contact, setContact] = useState<{ name: string; whatsapp: string } | null>(null);
   const [chatHistory, setChatHistory] = useState<any[]>([]);
   const [loadingChat, setLoadingChat] = useState(false);
 
@@ -44,13 +45,9 @@ const OpportunityDetail: React.FC<OpportunityDetailProps> = ({
     loadHistory();
   }, [opportunity.id]);
 
-  const handleUnlockClick = () => {
-    // Simula desbloqueio local para o exemplo
-    if (onUnlock(opportunity.credits)) {
-        setUnlocked(true);
-    } else {
-        alert("Saldo insuficiente.");
-    }
+  const handleUnlockClick = async () => {
+    const c = await onUnlock(opportunity.id, opportunity.credits);
+    if (c) { setContact(c); setUnlocked(true); }
   };
 
   return (
@@ -103,11 +100,11 @@ const OpportunityDetail: React.FC<OpportunityDetailProps> = ({
                          <div className={`space-y-4 mb-6 relative ${!unlocked ? 'filter blur-sm select-none' : ''}`}>
                              <div>
                                  <p className="text-xs text-gray-500 uppercase font-bold">Nome</p>
-                                 <p className="text-white">{opportunity.rawName || 'Cliente'}</p>
+                                 <p className="text-white">{contact?.name || 'Cliente'}</p>
                              </div>
                              <div>
                                  <p className="text-xs text-gray-500 uppercase font-bold">WhatsApp</p>
-                                 <p className="text-white">{opportunity.rawPhone || '(XX) XXXXX-XXXX'}</p>
+                                 <p className="text-white">{contact?.whatsapp || '(XX) XXXXX-XXXX'}</p>
                              </div>
                          </div>
 
@@ -116,7 +113,7 @@ const OpportunityDetail: React.FC<OpportunityDetailProps> = ({
                                 Desbloquear ({opportunity.credits} créditos)
                              </Button>
                          ) : (
-                             <Button variant="secondary" className="w-full flex items-center justify-center gap-2" onClick={() => window.open(`https://wa.me/55${opportunity.rawPhone?.replace(/\D/g, '')}`)}>
+                             <Button variant="secondary" className="w-full flex items-center justify-center gap-2" onClick={() => contact && window.open(`https://wa.me/55${contact.whatsapp.replace(/\D/g, '')}`)}>
                                 <WhatsAppIcon className="w-4 h-4" /> Abrir WhatsApp
                              </Button>
                          )}

@@ -38,37 +38,19 @@ export const SolarLinkService = {
     const userId = authData.user?.id;
     if (!userId) throw new Error("Falha ao criar ID de autenticação.");
 
-    // 2. Criar Empresa
-    const { data: companyData, error: companyError } = await supabase
-      .from('companies')
-      .insert([{
-        name: data.companyName,
-        document: data.document,
-        document_type: data.document.length > 11 ? 'CNPJ' : 'CPF',
-        address: data.address,
-        credits: 0 // Começa com 0 créditos
-      }])
-      .select()
-      .single();
-
-    if (companyError) throw companyError;
-
-    // 3. Criar Perfil Vinculado
-    const { error: profileError } = await supabase
-      .from('profiles')
-      .insert([{
-        id: userId,
-        company_id: companyData.id,
-        full_name: data.fullName,
-        email: data.email,
-        role: 'admin'
-      }]);
-
-    if (profileError) throw profileError;
-
-    // 4. Auditoria
-    await this.logAction(userId, companyData.id, 'create_company', { email: data.email });
-
+    if (!authData.session) {
+      throw new Error("Conta criada. Confirme seu e-mail e faça login para concluir o cadastro da empresa.");
+    }
+    // 2-4. Empresa (saldo 0) + perfil + auditoria numa transação no servidor
+    const { data: companyId, error: rpcError } = await supabase.rpc('onboard_company', {
+      p_full_name: data.fullName,
+      p_email: data.email,
+      p_company_name: data.companyName,
+      p_document: data.document,
+      p_address: data.address,
+    });
+    if (rpcError) throw rpcError;
+    const companyData = { id: companyId as string, name: data.companyName, credits: 0 };
     return { user: authData.user, company: companyData };
   },
 
@@ -248,6 +230,13 @@ export const SolarLinkService = {
       return { success: false, message: msg };
     }
     return { success: true, newBalance: data as number };
+  },
+
+  /** Contato do lead — só retorna se a empresa já desbloqueou (RLS). */
+  async getLeadContact(leadId: string) {
+    const { data } = await supabase
+      .from('leads').select('name, whatsapp').eq('id', leadId).maybeSingle();
+    return data;
   },
 
   // Helper de Log
