@@ -1,10 +1,6 @@
 
 import { supabase } from './supabaseClient';
-import { GoogleGenAI } from "@google/genai";
-import { getGeminiApiKey } from './env';
-
-// Inicializa a IA (Gemini)
-const ai = new GoogleGenAI({ apiKey: getGeminiApiKey() });
+import { askSolara } from './solaraClient';
 
 /**
  * SERVIÇO DE BACKEND SOLARLINK
@@ -181,12 +177,7 @@ export const SolarLinkService = {
 
     // 3. Chamar Gemini
     try {
-      const model = ai.getGenerativeModel({ model: 'gemini-2.0-flash' });
-      const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text: systemPrompt }] }],
-      });
-
-      const aiReply = result.response.text() || "Desculpe, estou recalculando meus painéis solares. Pode repetir?";
+      const aiReply = await askSolara(systemPrompt);
 
       // 4. Salvar resposta da IA
       await supabase
