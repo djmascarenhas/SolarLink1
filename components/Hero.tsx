@@ -162,7 +162,7 @@ const Hero: React.FC<HeroProps> = ({ userSession, setUserSession, onNavigate }) 
 
       } catch (error: any) {
           console.error("Login error", error);
-          alert("Erro ao entrar: " + error.message);
+          alert("E-mail ou senha inválidos.");
       } finally {
           setIsProcessing(false);
       }
@@ -337,6 +337,12 @@ const Hero: React.FC<HeroProps> = ({ userSession, setUserSession, onNavigate }) 
                                             <Button variant="primary" type="submit" disabled={isProcessing} className="w-full py-3 mt-2">
                                                 {isProcessing ? 'Entrando...' : 'Entrar'}
                                             </Button>
+                                            <button type="button" className="w-full text-xs text-gray-400 hover:text-yellow-400 underline"
+                                              onClick={async () => {
+                                                if (!formData.email) { alert('Informe seu e-mail acima.'); return; }
+                                                await supabase.auth.resetPasswordForEmail(formData.email, { redirectTo: window.location.origin });
+                                                alert('Se o e-mail existir, enviaremos instruções de recuperação.');
+                                              }}>Esqueci minha senha</button>
                                         </div>
                                     ) : (
                                         <div className="space-y-4">

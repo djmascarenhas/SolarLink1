@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { supabase } from '../lib/supabaseClient';
 import { UserCircleIcon } from './icons/UserCircleIcon';
 import { BuildingIcon } from './icons/BuildingIcon';
 import { SparklesIcon } from './icons/SparklesIcon';
@@ -64,6 +65,19 @@ const UserStatusBar: React.FC<UserStatusBarProps> = ({ user, onLogout }) => {
 
                 {/* Lado Direito: Ações */}
                 <div className="flex items-center gap-4">
+                    {user.type === 'business' && (
+                      <button className="text-xs font-medium text-gray-300 hover:text-yellow-400 hover:underline"
+                        onClick={async () => {
+                          const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp' });
+                          if (error || !data) { alert('Não foi possível iniciar o MFA agora.'); return; }
+                          const code = window.prompt('MFA: adicione esta chave no seu app autenticador e digite o código de 6 dígitos:\n' + data.totp.secret);
+                          if (!code) return;
+                          const ch = await supabase.auth.mfa.challenge({ factorId: data.id });
+                          if (ch.error) { alert('Falha no desafio MFA.'); return; }
+                          const v = await supabase.auth.mfa.verify({ factorId: data.id, challengeId: ch.data.id, code });
+                          alert(v.error ? 'Código inválido.' : 'MFA ativado com sucesso.');
+                        }}>Ativar MFA</button>
+                    )}
                     <button 
                         onClick={onLogout}
                         className="text-xs font-medium text-red-400 hover:text-red-300 hover:underline transition-colors"
