@@ -1,5 +1,8 @@
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, Suspense, lazy } from 'react';
+
+// Carregado sob demanda: traz as imagens dos tipos de telhado.
+const RoofSelector = lazy(() => import('./RoofSelector'));
 import { ConsumerData } from './ConsumerForm';
 import { SolarLinkService } from '../../lib/solarLinkService'; // Import Service
 import { SendIcon } from '../icons/SendIcon';
@@ -31,6 +34,9 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
 
     useEffect(() => {
         scrollToBottom();
+        // De novo após as imagens do seletor de telhado carregarem.
+        const t = setTimeout(scrollToBottom, 600);
+        return () => clearTimeout(t);
     }, [messages, isTyping]);
 
     // Inicialização da Solara
@@ -66,8 +72,12 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
     const handleSendMessage = async (e?: React.FormEvent) => {
         if (e) e.preventDefault();
         if (!inputValue.trim()) return;
+        const text = inputValue;
+        setInputValue('');
+        await sendMessage(text);
+    };
 
-        const userText = inputValue;
+    const sendMessage = async (userText: string) => {
         const userMsg: Message = {
             id: Date.now(),
             text: userText,
@@ -76,7 +86,6 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
         };
 
         setMessages(prev => [...prev, userMsg]);
-        setInputValue('');
         setIsTyping(true);
 
         try {
@@ -122,6 +131,19 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
             setIsTyping(false);
         }
     };
+
+    // Caixa de seleção do telhado: aparece quando a última mensagem da
+    // Solara pergunta o tipo de telhado e o visitante ainda não respondeu.
+    const lastMessage = messages[messages.length - 1];
+    const roofAlreadyAnswered = messages.some(
+        (m) => m.sender === 'user' && /cer[âa]mic|fibrocimento|met[áa]lic|\blaje\b|em solo|no solo|telha de barro/i.test(m.text)
+    );
+    const showRoofSelector =
+        !isTyping &&
+        !roofAlreadyAnswered &&
+        lastMessage?.sender === 'ai' &&
+        /telhado|cobertura/i.test(lastMessage.text) &&
+        /qual|tipo|escolha|selecione|imagens abaixo/i.test(lastMessage.text);
 
     return (
         <div className="flex flex-col h-full bg-slate-900">
@@ -176,6 +198,15 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
                     </div>
                 ))}
                 
+                {showRoofSelector && (
+                    <Suspense fallback={<div className="flex justify-start pl-10 text-xs text-gray-500">Carregando as imagens dos telhados…</div>}>
+                        <RoofSelector
+                            disabled={isTyping}
+                            onSelect={(option) => sendMessage(option.message)}
+                        />
+                    </Suspense>
+                )}
+
                 {isTyping && (
                     <div className="flex justify-start pl-10">
                         <div className="bg-slate-800 border border-slate-700 p-3 rounded-2xl rounded-bl-none">
