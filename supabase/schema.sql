@@ -204,3 +204,21 @@ drop policy if exists "Profiles - select self" on public.profiles;
 drop policy if exists "Profiles - update self" on public.profiles;
 drop policy if exists "Users can view profiles in same company" on public.profiles;
 drop policy if exists "Audit logs - select by company or user" on public.audit_logs;
+
+-- Auditoria 18/12/2026 (altos): escrita anônima/forjável fechada
+drop policy if exists chat_logs_insert_public on public.chat_logs;
+create policy chat_logs_insert_public on public.chat_logs
+  for insert to anon with check (
+    role = 'user' and char_length(content) <= 2000
+    and exists (select 1 from public.leads l where l.id = chat_logs.lead_id));
+drop policy if exists leads_insert_public on public.leads;
+create policy leads_insert_public on public.leads
+  for insert to anon, authenticated with check (
+    status = 'novo' and char_length(name) between 2 and 120
+    and char_length(whatsapp) between 8 and 20
+    and (city is null or char_length(city) <= 80)
+    and (uf is null or char_length(uf) = 2));
+drop policy if exists audit_insert_auth on public.audit_logs;
+create policy audit_insert_auth on public.audit_logs
+  for insert to authenticated
+  with check (user_id = auth.uid() and company_id = public.my_company_id());

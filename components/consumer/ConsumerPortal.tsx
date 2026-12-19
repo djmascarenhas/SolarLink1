@@ -98,7 +98,7 @@ const ConsumerPortal: React.FC<ConsumerPortalProps> = ({ userSession, setUserSes
                     </Card>
                     
                     <div className="text-center mt-8 text-gray-500 text-sm">
-                        <p>Seus dados são usados apenas para personalizar sua experiência. <br/>Não compartilhamos com terceiros sem sua permissão.</p>
+                        <p>Seus dados (nome, WhatsApp, cidade) são compartilhados com empresas integradoras que desbloquearem seu contato, e a conversa com a Solara usa IA de terceiro (Google). Ao continuar, você concorda com esse uso. Para acesso, correção ou exclusão dos seus dados, fale com a equipe SolarLink.</p>
                     </div>
                 </div>
             </div>
