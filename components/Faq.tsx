@@ -73,20 +73,7 @@ const Faq: React.FC = () => {
     setSources([]);
 
     try {
-        const systemInstruction = `Você é um assistente virtual inteligente da SolarLink. 
-        A SolarLink é uma plataforma que conecta clientes interessados em energia solar com empresas integradoras.
-        Regras de negócio da SolarLink:
-        1. Não cobramos mensalidade.
-        2. Não cobramos comissão sobre vendas.
-        3. O integrador compra pacotes de créditos pré-pagos.
-        4. O integrador usa créditos para ver os dados de contato do cliente (telefone/email).
-        5. Se o contato for inválido, devolvemos os créditos.
-        
-        Responda a dúvida do usuário com base nessas regras ou sobre energia solar em geral.
-        Se necessário, use a ferramenta de busca para encontrar informações atualizadas.
-        Seja breve, direto e use um tom prestativo e profissional. Responda em Português.`;
-
-        const text = await askSolara(aiQuestion, systemInstruction);
+        const text = await askSolara(aiQuestion);
         setAiAnswer(text);
 
     } catch (error) {
