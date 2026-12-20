@@ -137,7 +137,7 @@ export const SolarLinkService = {
     // Montar prompt
     const localHistory = Array.isArray(contextInfo?.history) ? contextInfo.history : [];
     const merged = localHistory.length ? localHistory : (history ?? []);
-    const chatHistoryText = merged.map((h: any) => `${h.role === 'user' ? 'Cliente' : 'Solara'}: ${h.content}`).join('\n');
+    const chatHistoryText = merged.map((h: any) => `${h.role === 'user' ? 'Cliente' : 'Solara'}: ${h.content}`).join('\n').slice(-2800);
     
     const systemPrompt = `
       Você é a SOLARA, uma engenheira especialista em energia solar da SolarLink.

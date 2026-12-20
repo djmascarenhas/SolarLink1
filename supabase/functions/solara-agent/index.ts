@@ -79,7 +79,7 @@ Deno.serve(async (req: Request) => {
     const { prompt, image } = await req.json();
     const imgOk = image && typeof image.data === 'string' && image.data.length < 6_000_000 &&
       ['image/jpeg','image/png','image/webp','application/pdf'].includes(image.mime);
-    if (!prompt || typeof prompt !== 'string' || prompt.length > 4000)
+    if (!prompt || typeof prompt !== 'string' || prompt.length > 9000)
       return new Response(JSON.stringify({ error: 'mensagem inválida ou longa demais' }), { status: 400, headers });
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) throw new Error('config');
