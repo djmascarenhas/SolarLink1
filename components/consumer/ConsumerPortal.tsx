@@ -76,7 +76,7 @@ const ConsumerPortal: React.FC<ConsumerPortalProps> = ({ userSession, setUserSes
                         <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none"></div>
                         <div className="absolute bottom-0 left-0 w-64 h-64 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
                         
-                        <div className="relative z-10 flex-grow flex flex-col">
+                        <div className="relative z-10 flex-1 min-h-0 flex flex-col">
                             {step === 'form' && (
                                 <ConsumerForm onSubmit={handleFormSubmit} />
                             )}

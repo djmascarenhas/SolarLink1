@@ -164,7 +164,7 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
         /qual|tipo|escolha|selecione|imagens abaixo/i.test(lastMessage.text);
 
     return (
-        <div className="flex flex-col h-full bg-slate-900">
+        <div className="flex flex-col flex-1 min-h-0 bg-slate-900">
             {/* Header */}
             <div className="bg-slate-800 border-b border-slate-700 p-4 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg relative">
@@ -183,7 +183,7 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
             </div>
 
             {/* Chat Area */}
-            <div className="flex-grow overflow-y-auto p-4 space-y-4 custom-scrollbar">
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 custom-scrollbar">
                 {messages.map((msg) => (
                     <div 
                         key={msg.id} 
