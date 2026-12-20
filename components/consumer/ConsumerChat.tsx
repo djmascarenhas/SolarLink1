@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, Suspense, lazy } from 'react';
 // Carregado sob demanda: traz as imagens dos tipos de telhado.
 const RoofSelector = lazy(() => import('./RoofSelector'));
 const RoofMap = lazy(() => import('./RoofMap'));
+const BillUpload = lazy(() => import('./BillUpload'));
 import { ConsumerData } from './ConsumerForm';
 import { SolarLinkService } from '../../lib/solarLinkService'; // Import Service
 import { SendIcon } from '../icons/SendIcon';
@@ -147,6 +148,8 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
         /endere[çc]o/i.test(lastMessage.text);
     const billMatch = messages.filter(m => m.sender === 'user').map(m => m.text.replace(/\./g,'').match(/(?:R\$\s*)?(\d{2,5})(?:,\d{2})?\s*(?:reais)?/)).find(Boolean);
     const billValue = billMatch ? parseInt(billMatch[1], 10) : null;
+    const billAnswered = messages.some(m => m.sender === 'user' && /conta de luz para leitura|seguir sem enviar a conta/i.test(m.text));
+    const showBillUpload = !isTyping && addressAnswered && !billAnswered && lastMessage?.sender === 'ai';
     const showRoofSelector =
         !isTyping &&
         !roofAlreadyAnswered &&
@@ -229,6 +232,12 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
                 {showRoofMap && (
                     <Suspense fallback={<div className="text-xs text-gray-500 pl-10">Carregando o mapa…</div>}>
                         <RoofMap city={userData.city} billValue={billValue} onConfirm={(t) => sendMessage(t)} />
+                    </Suspense>
+                )}
+
+                {showBillUpload && (
+                    <Suspense fallback={null}>
+                        <BillUpload onDone={(t) => sendMessage(t)} onSkip={() => sendMessage('Prefiro seguir sem enviar a conta por enquanto.')} />
                     </Suspense>
                 )}
 

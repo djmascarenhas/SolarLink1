@@ -19,7 +19,7 @@ function cors(req: Request) {
            'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Vary': 'Origin' };
 }
 
-async function askGemini(apiKey: string, prompt: string): Promise<string> {
+async function askGemini(apiKey: string, prompt: string, image?: { mime: string; data: string }): Promise<string> {
   let lastError = 'sem tentativa';
   for (let attempt = 0; attempt < MODELS.length; attempt++) {
     const model = MODELS[attempt];
@@ -35,7 +35,7 @@ async function askGemini(apiKey: string, prompt: string): Promise<string> {
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({
             systemInstruction: { role: 'system', parts: [{ text: SYSTEM }] },
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            contents: [{ role: 'user', parts: image ? [{ text: prompt }, { inlineData: { mimeType: image.mime, data: image.data } }] : [{ text: prompt }] }],
             generationConfig: { maxOutputTokens: 800 },
           }),
         });
@@ -76,12 +76,14 @@ Deno.serve(async (req: Request) => {
     const arr = (hits.get(ip) ?? []).filter(t => now - t < 3600_000);
     if (arr.length >= 30) return new Response(JSON.stringify({ error: 'limite de uso atingido, tente mais tarde' }), { status: 429, headers });
     arr.push(now); hits.set(ip, arr);
-    const { prompt } = await req.json();
+    const { prompt, image } = await req.json();
+    const imgOk = image && typeof image.data === 'string' && image.data.length < 6_000_000 &&
+      ['image/jpeg','image/png','image/webp','application/pdf'].includes(image.mime);
     if (!prompt || typeof prompt !== 'string' || prompt.length > 4000)
       return new Response(JSON.stringify({ error: 'mensagem inválida ou longa demais' }), { status: 400, headers });
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) throw new Error('config');
-    const reply = await askGemini(apiKey, prompt);
+    const reply = await askGemini(apiKey, prompt, imgOk ? image : undefined);
     return new Response(JSON.stringify({ reply }), { headers });
   } catch (err) {
     console.error('solara-agent falhou', err instanceof Error ? err.message : 'erro');

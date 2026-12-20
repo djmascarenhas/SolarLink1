@@ -5,9 +5,9 @@ import { supabase } from './supabaseClient';
  * Toda chamada passa pela Edge Function `solara-agent` no Supabase,
  * onde a chave fica como segredo do servidor (GEMINI_API_KEY).
  */
-export async function askSolara(prompt: string): Promise<string> {
+export async function askSolara(prompt: string, image?: { mime: string; data: string }): Promise<string> {
   const { data, error } = await supabase.functions.invoke('solara-agent', {
-    body: { prompt },
+    body: image ? { prompt, image } : { prompt },
   });
   if (error) throw error;
   const reply = (data as { reply?: string })?.reply;
