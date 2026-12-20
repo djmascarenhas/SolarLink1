@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect, Suspense, lazy } from 'react';
 
 // Carregado sob demanda: traz as imagens dos tipos de telhado.
 const RoofSelector = lazy(() => import('./RoofSelector'));
+const RoofMap = lazy(() => import('./RoofMap'));
 import { ConsumerData } from './ConsumerForm';
 import { SolarLinkService } from '../../lib/solarLinkService'; // Import Service
 import { SendIcon } from '../icons/SendIcon';
@@ -141,6 +142,11 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
     const roofAlreadyAnswered = messages.some(
         (m) => m.sender === 'user' && /cer[âa]mic|fibrocimento|met[áa]lic|\blaje\b|em solo|no solo|telha de barro/i.test(m.text)
     );
+    const addressAnswered = messages.some(m => m.sender === 'user' && /coordenadas -?\d/.test(m.text));
+    const showRoofMap = !isTyping && !addressAnswered && lastMessage?.sender === 'ai' &&
+        /endere[çc]o/i.test(lastMessage.text);
+    const billMatch = messages.filter(m => m.sender === 'user').map(m => m.text.replace(/\./g,'').match(/(?:R\$\s*)?(\d{2,5})(?:,\d{2})?\s*(?:reais)?/)).find(Boolean);
+    const billValue = billMatch ? parseInt(billMatch[1], 10) : null;
     const showRoofSelector =
         !isTyping &&
         !roofAlreadyAnswered &&
@@ -207,6 +213,12 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
                             disabled={isTyping}
                             onSelect={(option) => sendMessage(option.message)}
                         />
+                    </Suspense>
+                )}
+
+                {showRoofMap && (
+                    <Suspense fallback={<div className="text-xs text-gray-500 pl-10">Carregando o mapa…</div>}>
+                        <RoofMap city={userData.city} billValue={billValue} onConfirm={(t) => sendMessage(t)} />
                     </Suspense>
                 )}
 
