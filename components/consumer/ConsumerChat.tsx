@@ -97,7 +97,10 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
                     {
                         name: userData.name,
                         city: userData.city,
-                        context: initialContext
+                        context: initialContext,
+                        // Histórico da tela: o visitante anônimo não lê o
+                        // chat_logs (RLS), então a memória vai daqui.
+                        history: messages.map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text }))
                     }
                 );
 

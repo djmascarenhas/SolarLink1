@@ -135,7 +135,9 @@ export const SolarLinkService = {
       .limit(20);
 
     // Montar prompt
-    const chatHistoryText = history?.map(h => `${h.role === 'user' ? 'Cliente' : 'Solara'}: ${h.content}`).join('\n') || '';
+    const localHistory = Array.isArray(contextInfo?.history) ? contextInfo.history : [];
+    const merged = localHistory.length ? localHistory : (history ?? []);
+    const chatHistoryText = merged.map((h: any) => `${h.role === 'user' ? 'Cliente' : 'Solara'}: ${h.content}`).join('\n');
     
     const systemPrompt = `
       Você é a SOLARA, uma engenheira especialista em energia solar da SolarLink.
@@ -151,11 +153,12 @@ export const SolarLinkService = {
 
       Informação Nova do Cliente: "${userMessage}"
 
-      Instruções:
-      1. Tente descobrir o valor médio da conta de luz (R$) e o tipo de telhado, se ainda não souber.
-      2. Responda dúvidas sobre economia, payback e sustentabilidade.
-      3. Seja empática. Use emojis ocasionalmente.
-      4. Mantenha respostas curtas (máximo 3 parágrafos).
+      Instruções (profissionalismo):
+      1. NUNCA pergunte algo que o cliente já informou no histórico ou nos dados acima (nome, cidade, conta de luz, telhado, tipo de imóvel). Antes de perguntar, confira o histórico; se já souber, use a informação e avance.
+      2. Faça no máximo UMA pergunta por mensagem, só do que ainda falta para o levantamento: valor médio da conta, tipo de telhado, tipo de imóvel. Se já tiver tudo, resuma o que entendeu e diga o próximo passo (integradoras parceiras entram em contato pelo WhatsApp informado).
+      3. Não prometa economia, percentual nem payback garantidos; fale em estimativas e que o dimensionamento exato depende da visita técnica e da fatura.
+      4. Não repita a saudação nem se reapresente a cada mensagem. Seja empática, emoji no máximo um.
+      5. Respostas curtas (máximo 3 parágrafos), sem texto de propaganda genérico.
       5. Ao perguntar o tipo de telhado, NÃO liste os tipos em texto: termine a mensagem com "Qual é o tipo do seu telhado? Escolha nas imagens abaixo 👇" — o visitante verá cartões com imagens (cerâmico, fibrocimento, metálico, laje e instalação em solo) para selecionar.
       
       Responda como Solara:
