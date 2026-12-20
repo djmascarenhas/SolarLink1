@@ -5,6 +5,7 @@ import React, { useState, useRef, useEffect, Suspense, lazy } from 'react';
 const RoofSelector = lazy(() => import('./RoofSelector'));
 const RoofMap = lazy(() => import('./RoofMap'));
 const BillUpload = lazy(() => import('./BillUpload'));
+const IntegratorPicker = lazy(() => import('./IntegratorPicker'));
 import { ConsumerData } from './ConsumerForm';
 import { SolarLinkService } from '../../lib/solarLinkService'; // Import Service
 import { SendIcon } from '../icons/SendIcon';
@@ -150,6 +151,11 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
     const billValue = billMatch ? parseInt(billMatch[1], 10) : null;
     const billAnswered = messages.some(m => m.sender === 'user' && /conta de luz para leitura|seguir sem enviar a conta/i.test(m.text));
     const showBillUpload = !isTyping && addressAnswered && !billAnswered && lastMessage?.sender === 'ai';
+    const integratorChosen = messages.some(m => m.sender === 'user' && /escolhi a integradora|busquem uma integradora|escolham a integradora/i.test(m.text));
+    const coordMatch = messages.map(m => m.text.match(/coordenadas (-?\d+\.\d+), (-?\d+\.\d+)/)).find(Boolean);
+    const leadPoint = coordMatch ? { lat: parseFloat(coordMatch[1]), lon: parseFloat(coordMatch[2]) } : null;
+    const showIntegrators = !isTyping && addressAnswered && billAnswered && !integratorChosen &&
+        lastMessage?.sender === 'ai' && /integrador/i.test(lastMessage.text);
     const showRoofSelector =
         !isTyping &&
         !roofAlreadyAnswered &&
@@ -238,6 +244,12 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
                 {showBillUpload && (
                     <Suspense fallback={null}>
                         <BillUpload onDone={(t) => sendMessage(t)} onSkip={() => sendMessage('Prefiro seguir sem enviar a conta por enquanto.')} />
+                    </Suspense>
+                )}
+
+                {showIntegrators && (
+                    <Suspense fallback={null}>
+                        <IntegratorPicker city={userData.city} point={leadPoint} onChoose={(t) => sendMessage(t)} />
                     </Suspense>
                 )}
 

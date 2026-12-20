@@ -222,3 +222,13 @@ drop policy if exists audit_insert_auth on public.audit_logs;
 create policy audit_insert_auth on public.audit_logs
   for insert to authenticated
   with check (user_id = auth.uid() and company_id = public.my_company_id());
+
+-- Integradoras próximas ao cliente (20/12/2026): localização pública mínima
+-- (nome/cidade/coordenadas), sem documento nem créditos.
+alter table public.companies add column if not exists city text;
+alter table public.companies add column if not exists uf text;
+alter table public.companies add column if not exists latitude double precision;
+alter table public.companies add column if not exists longitude double precision;
+create or replace view public.companies_public as
+  select id, name, city, uf, latitude, longitude from public.companies;
+grant select on public.companies_public to anon, authenticated;
