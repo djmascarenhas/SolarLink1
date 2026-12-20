@@ -57,7 +57,7 @@ const ConsumerPortal: React.FC<ConsumerPortalProps> = ({ userSession, setUserSes
     return (
         <section className="min-h-screen pt-24 pb-20 bg-transparent animate-fadeIn">
             <div className="container mx-auto px-6">
-                <div className="max-w-4xl mx-auto">
+                <div className="max-w-5xl mx-auto">
                     <div className="text-center mb-10">
                          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 font-medium text-sm mb-4">
                              <SparklesIcon className="w-4 h-4" />
@@ -71,7 +71,7 @@ const ConsumerPortal: React.FC<ConsumerPortalProps> = ({ userSession, setUserSes
                         </p>
                     </div>
 
-                    <Card className="bg-slate-900/80 backdrop-blur-xl border-slate-700 shadow-2xl p-0 overflow-hidden min-h-[500px] flex flex-col relative">
+                    <Card className="bg-slate-900/80 backdrop-blur-xl border-slate-700 shadow-2xl p-0 overflow-hidden h-[82vh] min-h-[560px] flex flex-col relative">
                         {/* Background Decor */}
                         <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none"></div>
                         <div className="absolute bottom-0 left-0 w-64 h-64 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>

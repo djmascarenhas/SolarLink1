@@ -202,7 +202,7 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
                                 )}
                             </div>
 
-                            <div className={`p-3.5 rounded-2xl shadow-md text-sm leading-relaxed ${
+                            <div className={`p-4 rounded-2xl shadow-md text-base leading-relaxed ${
                                 msg.sender === 'user' 
                                 ? 'bg-indigo-600 text-white rounded-br-none' 
                                 : 'bg-slate-800 text-gray-200 border border-slate-700 rounded-bl-none'
