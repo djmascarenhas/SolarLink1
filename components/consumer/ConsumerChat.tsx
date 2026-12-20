@@ -216,6 +216,16 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
                     </Suspense>
                 )}
 
+                {messages.length <= 1 && !isTyping && (
+                    <div className="flex flex-wrap gap-2 pl-10">
+                        {['Quero um anteprojeto grátis', 'Quanto custa instalar energia solar na minha casa?', 'Minha conta é de R$ 500, quanto eu economizaria?'].map(q => (
+                            <button key={q} onClick={() => sendMessage(q)}
+                                className="bg-slate-800 hover:bg-indigo-600 border border-indigo-500/40 text-indigo-200 hover:text-white text-sm rounded-full px-4 py-2 transition-colors">
+                                {q}</button>
+                        ))}
+                    </div>
+                )}
+
                 {showRoofMap && (
                     <Suspense fallback={<div className="text-xs text-gray-500 pl-10">Carregando o mapa…</div>}>
                         <RoofMap city={userData.city} billValue={billValue} onConfirm={(t) => sendMessage(t)} />
