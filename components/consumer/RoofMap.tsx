@@ -37,16 +37,35 @@ const RoofMap: React.FC<Props> = ({ city, billValue, onConfirm }) => {
 
   useEffect(() => { setPanels(estPanels); }, [estPanels]);
 
+  const geocode = async (q: string) => {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(q)}`);
+    const data = await r.json();
+    return data.length ? { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) } : null;
+  };
+
   const search = async () => {
     if (!address.trim()) return;
     setLoading(true); setError('');
     try {
-      const q = encodeURIComponent(`${address}${city ? ', ' + city : ''}, Brasil`);
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
-      const data = await r.json();
-      if (!data.length) { setError('Não achei esse endereço. Confira rua, número e bairro.'); return; }
-      const lat = parseFloat(data[0].lat), lon = parseFloat(data[0].lon);
-      setCenter({ lat, lon }); setPoint({ lat, lon });
+      // Tentativas progressivas: endereço completo; sem o bairro (que pode
+      // vir com erro de digitação); só rua + cidade; por fim o Photon.
+      const parts = address.split(/[-,]/).map(x => x.trim()).filter(Boolean);
+      const street = parts[0] ?? address;
+      const tries = [
+        `${address}${city ? ', ' + city : ''}, Brasil`,
+        `${street}${city ? ', ' + city : ''}, Brasil`,
+        `${street.replace(/\d+\s*$/, '').trim()}${city ? ', ' + city : ''}, Brasil`,
+      ];
+      let found: { lat: number; lon: number } | null = null;
+      for (const t of tries) { found = await geocode(t); if (found) break; }
+      if (!found) {
+        const r = await fetch(`https://photon.komoot.io/api/?limit=1&q=${encodeURIComponent(`${street} ${city ?? ''} Brasil`)}`);
+        const data = await r.json();
+        const c = data?.features?.[0]?.geometry?.coordinates;
+        if (c) found = { lat: c[1], lon: c[0] };
+      }
+      if (!found) { setError('Não achei esse endereço. Confira rua, número e bairro — ou tente só rua e cidade.'); return; }
+      setCenter(found); setPoint(found);
     } catch { setError('Falha ao buscar o endereço. Tente de novo.'); }
     finally { setLoading(false); }
   };
