@@ -13,6 +13,7 @@ import Footer from './components/Footer';
 import Opportunities from './components/Opportunities';
 import BuyCredits from './components/BuyCredits';
 import ConsumerPortal from './components/consumer/ConsumerPortal';
+import ParceriaPage from './components/ParceriaPage';
 import PortalHub from './components/PortalHub';
 import UserStatusBar from './components/UserStatusBar';
 import UserRegistration from './components/company/UserRegistration';
@@ -28,6 +29,7 @@ export interface UserSession {
 }
 
 const App: React.FC = () => {
+  if (new URLSearchParams(window.location.search).get('parceria') !== null) return <ParceriaPage />;
   const [currentView, setCurrentView] = useState<ViewState>('portal');
   const [oppFilter, setOppFilter] = useState<string | undefined>(undefined);
   const [userSession, setUserSession] = useState<UserSession | null>(null);
