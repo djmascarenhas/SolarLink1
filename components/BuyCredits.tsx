@@ -13,7 +13,7 @@ const BuyCredits: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [msg, setMsg] = useState('');
   const buy = async (key: string) => {
     setMsg('Abrindo o checkout seguro…');
-    const { data, error } = await supabase.functions.invoke('stripe-checkout', { body: { package_key: key } });
+    const { data, error } = await supabase.functions.invoke('asaas-checkout', { body: { package_key: key } });
     if (data?.url) { window.location.href = data.url; return; }
     setMsg(error || data?.error === 'pagamento_nao_configurado'
       ? 'Compra de créditos ainda não aberta. Fale com a equipe SolarLink para recarga assistida.'
