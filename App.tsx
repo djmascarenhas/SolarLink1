@@ -29,7 +29,7 @@ export interface UserSession {
 }
 
 const App: React.FC = () => {
-  if (new URLSearchParams(window.location.search).get('parceria') !== null) return <ParceriaPage />;
+  if (window.location.pathname.replace(/\/$/,'') === '/parceria' || new URLSearchParams(window.location.search).get('parceria') !== null) return <ParceriaPage />;
   const [currentView, setCurrentView] = useState<ViewState>('portal');
   const [oppFilter, setOppFilter] = useState<string | undefined>(undefined);
   const [userSession, setUserSession] = useState<UserSession | null>(null);
