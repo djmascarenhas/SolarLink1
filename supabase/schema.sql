@@ -232,3 +232,6 @@ alter table public.companies add column if not exists longitude double precision
 create or replace view public.companies_public as
   select id, name, city, uf, latitude, longitude from public.companies;
 grant select on public.companies_public to anon, authenticated;
+
+-- Pagamentos/ledger (aproveitamento Solar-Plan 21/12/2026): ver /tmp aplicado;
+-- payments, credit_ledger, apply_paid_payment (idempotente, service role).
