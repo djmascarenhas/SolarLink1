@@ -71,7 +71,7 @@ const ConsumerPortal: React.FC<ConsumerPortalProps> = ({ userSession, setUserSes
                         </p>
                     </div>
 
-                    <Card className="bg-slate-900/80 backdrop-blur-xl border-slate-700 shadow-2xl p-0 overflow-hidden h-[82vh] min-h-[560px] flex flex-col relative">
+                    <div className="bg-slate-900/60 backdrop-blur-xl rounded-3xl overflow-hidden h-[82vh] min-h-[560px] flex flex-col relative">
                         {/* Background Decor */}
                         <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none"></div>
                         <div className="absolute bottom-0 left-0 w-64 h-64 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -95,7 +95,7 @@ const ConsumerPortal: React.FC<ConsumerPortalProps> = ({ userSession, setUserSes
                                 />
                             )}
                         </div>
-                    </Card>
+                    </div>
                     
                     <div className="text-center mt-8 text-gray-500 text-sm">
                         <p>Seus dados (nome, WhatsApp, cidade) são compartilhados com empresas integradoras que desbloquearem seu contato, e a conversa com a Solara usa IA de terceiro (Google). Ao continuar, você concorda com esse uso. Para acesso, correção ou exclusão dos seus dados, fale com a equipe SolarLink.</p>

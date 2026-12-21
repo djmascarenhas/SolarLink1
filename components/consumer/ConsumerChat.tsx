@@ -6,6 +6,7 @@ const RoofSelector = lazy(() => import('./RoofSelector'));
 const RoofMap = lazy(() => import('./RoofMap'));
 const BillUpload = lazy(() => import('./BillUpload'));
 const IntegratorPicker = lazy(() => import('./IntegratorPicker'));
+const YesNoQuestions = lazy(() => import('./YesNoQuestions'));
 import { ConsumerData } from './ConsumerForm';
 import { SolarLinkService } from '../../lib/solarLinkService'; // Import Service
 import { SendIcon } from '../icons/SendIcon';
@@ -156,6 +157,9 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
     const leadPoint = coordMatch ? { lat: parseFloat(coordMatch[1]), lon: parseFloat(coordMatch[2]) } : null;
     const showIntegrators = !isTyping && addressAnswered && billAnswered && !integratorChosen &&
         lastMessage?.sender === 'ai' && /integrador/i.test(lastMessage.text);
+    const yesNoAnswered = messages.some(m => m.sender === 'user' && /im[óo]vel (é|não é) pr[óo]prio/i.test(m.text));
+    const showYesNo = !isTyping && billAnswered && !yesNoAnswered && lastMessage?.sender === 'ai' &&
+        /im[óo]vel é pr[óo]prio|sombreamento/i.test(lastMessage.text);
     const showRoofSelector =
         !isTyping &&
         !roofAlreadyAnswered &&
@@ -164,7 +168,7 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
         /qual|tipo|escolha|selecione|imagens abaixo/i.test(lastMessage.text);
 
     return (
-        <div className="flex flex-col flex-1 min-h-0 bg-slate-900">
+        <div className="flex flex-col flex-1 min-h-0">
             {/* Header */}
             <div className="bg-slate-800 border-b border-slate-700 p-4 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg relative">
@@ -250,6 +254,12 @@ const ConsumerChat: React.FC<ConsumerChatProps> = ({ userData, initialContext })
                 {showIntegrators && (
                     <Suspense fallback={null}>
                         <IntegratorPicker city={userData.city} point={leadPoint} onChoose={(t) => sendMessage(t)} />
+                    </Suspense>
+                )}
+
+                {showYesNo && (
+                    <Suspense fallback={null}>
+                        <YesNoQuestions onDone={(t) => sendMessage(t)} />
                     </Suspense>
                 )}
 
