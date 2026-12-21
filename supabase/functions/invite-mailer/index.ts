@@ -2,7 +2,7 @@
 // via SMTP da Hostinger. Senha só como segredo SMTP_PASS do Supabase.
 // Uso interno: exige header x-invite-key igual ao segredo INVITE_KEY.
 declare const Deno: any;
-import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
+import nodemailer from 'npm:nodemailer@6.9.16';
 
 Deno.serve(async (req: Request) => {
   try {
@@ -10,17 +10,14 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: 'não autorizado' }), { status: 401 });
     const { to, subject, text } = await req.json();
     if (!to || !subject || !text) return new Response(JSON.stringify({ error: 'faltam campos' }), { status: 400 });
-    const client = new SMTPClient({
-      connection: {
-        hostname: 'smtp.hostinger.com', port: 465, tls: true,
-        auth: { username: 'parcerias@solarlink.com.br', password: Deno.env.get('SMTP_PASS') },
-      },
+    const transporter = nodemailer.createTransport({
+      host: 'smtp.hostinger.com', port: 465, secure: true,
+      auth: { user: 'parcerias@solarlink.com.br', pass: Deno.env.get('SMTP_PASS') },
     });
-    await client.send({
+    await transporter.sendMail({
       from: 'SolarLink Parcerias <parcerias@solarlink.com.br>',
-      to, subject, content: text,
+      to, subject, text,
     });
-    await client.close();
     return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json' } });
   } catch (err) {
     console.error('invite-mailer falhou', err instanceof Error ? err.message : 'erro');
